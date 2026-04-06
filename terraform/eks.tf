@@ -120,7 +120,7 @@ resource "aws_eks_access_entry" "github_actions" {
   cluster_name      = aws_eks_cluster.main.name
   principal_arn     = aws_iam_role.github_actions.arn # Refers to the role in your iam-github-oidc.tf
   type              = "STANDARD"
-  username          = "github-actions"
+  user_name          = "github-actions"
 }
 
 # Grant the 'ClusterAdmin' policy to that entry

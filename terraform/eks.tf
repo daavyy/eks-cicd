@@ -69,6 +69,11 @@ resource "aws_eks_cluster" "main" {
     endpoint_public_access  = true
   }
 
+access_config {
+    authentication_mode                         = "API_AND_CONFIG_MAP"
+    bootstrap_cluster_creator_admin_permissions = true
+  }
+
   enabled_cluster_log_types = ["api", "audit", "authenticator"]
 
   depends_on = [aws_iam_role_policy_attachment.eks_cluster_policy]
@@ -108,4 +113,23 @@ resource "aws_iam_openid_connect_provider" "eks" {
   client_id_list  = ["sts.amazonaws.com"]
   thumbprint_list = [data.tls_certificate.eks.certificates[0].sha1_fingerprint]
   url             = aws_eks_cluster.main.identity[0].oidc[0].issuer
+}
+
+# Create the Access Entry for the GitHub Actions Role
+resource "aws_eks_access_entry" "github_actions" {
+  cluster_name      = aws_eks_cluster.main.name
+  principal_arn     = aws_iam_role.github_actions.arn # Refers to the role in your iam-github-oidc.tf
+  type              = "STANDARD"
+  username          = "github-actions"
+}
+
+# Grant the 'ClusterAdmin' policy to that entry
+resource "aws_eks_access_policy_association" "github_actions_admin" {
+  cluster_name  = aws_eks_cluster.main.name
+  policy_arn    = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
+  principal_arn = aws_iam_role.github_actions.arn
+
+  access_scope {
+    type = "cluster"
+  }
 }
